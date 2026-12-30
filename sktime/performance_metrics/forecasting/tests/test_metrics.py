@@ -882,3 +882,39 @@ def test_mase_sample_weight():
     # (0.0 + 1.5) / 2 = 0.75
     loss = mase.evaluate(y_true, y_pred, y_train=y_train, sample_weight=sample_weight)
     assert np.isclose(loss, 0.75)
+
+
+@pytest.mark.skipif(
+    not run_test_module_changed(["sktime.performance_metrics"]),
+    reason="Run if performance_metrics module has changed.",
+)
+def test_percentage_metrics_respect_custom_eps():
+    """Percentage metrics must use the configured denominator floor."""
+    from sktime.performance_metrics.forecasting import (
+        MeanAbsolutePercentageError,
+        MeanSquaredPercentageError,
+        MedianAbsolutePercentageError,
+        MedianSquaredPercentageError,
+    )
+
+    y_true = np.array([0.01, 0.01, 1.0])
+    y_pred = np.array([0.05, 0.05, 1.0])
+    eps = 0.2
+
+    # The first two absolute errors are 0.04 / eps = 0.2; the third is zero.
+    assert np.isclose(
+        MeanAbsolutePercentageError(eps=eps).evaluate(y_true, y_pred),
+        2 * 0.2 / 3,
+    )
+    assert np.isclose(
+        MedianAbsolutePercentageError(eps=eps).evaluate(y_true, y_pred),
+        0.2,
+    )
+    assert np.isclose(
+        MeanSquaredPercentageError(eps=eps).evaluate(y_true, y_pred),
+        2 * 0.2**2 / 3,
+    )
+    assert np.isclose(
+        MedianSquaredPercentageError(eps=eps).evaluate(y_true, y_pred),
+        0.2**2,
+    )
